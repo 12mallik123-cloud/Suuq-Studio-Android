@@ -115,6 +115,12 @@ public class MainActivity extends Activity {
         status.setText("Ad ready · "+w+" × "+h+" · Export to save or share.");
     }
     private void saveImage(){
+        if(Build.VERSION.SDK_INT<29 &&
+                checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=
+                android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},41);
+            return;
+        }
         if(preview==null){generate();if(preview==null)return;}
         try{
             String filename="SuuqStudio_"+System.currentTimeMillis()+".png";
@@ -167,6 +173,17 @@ public class MainActivity extends Activity {
             Bitmap bitmap=BitmapFactory.decodeStream(in,null,options);
             if(bitmap==null)throw new IOException("Could not decode selected photo");
             return bitmap;
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==41){
+            if(grantResults.length>0 && grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){
+                saveImage();
+            }else if(status!=null){
+                status.setText("Storage permission is required to save the ad on this Android version.");
+            }
         }
     }
 

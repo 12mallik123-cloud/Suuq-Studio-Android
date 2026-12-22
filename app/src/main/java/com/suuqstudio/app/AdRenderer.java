@@ -34,7 +34,8 @@ public final class AdRenderer {
             String category, int template) {
         Bitmap out=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(out);
-        int variant=Math.floorMod(template,15);
+        int variant=template%15;
+        if(variant<0)variant+=15;
         int family=variant/3;
         int composition=variant%3;
         int bg=backgroundFor(family);

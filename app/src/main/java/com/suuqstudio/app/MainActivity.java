@@ -129,6 +129,11 @@ public class MainActivity extends Activity {
             v.put(MediaStore.Images.Media.MIME_TYPE,"image/png");
             if(Build.VERSION.SDK_INT>=29){
                 v.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/Suuq Studio");
+            }else{
+                File folder=new File(Environment.getExternalStoragePublicDirectory(
+                        Environment.DIRECTORY_PICTURES),"Suuq Studio");
+                if(!folder.exists()&&!folder.mkdirs())throw new IOException("Could not create Pictures/Suuq Studio");
+                v.put(MediaStore.Images.Media.DATA,new File(folder,filename).getAbsolutePath());
             }
             Uri uri=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,v);
             if(uri==null)throw new IOException("Could not create image");

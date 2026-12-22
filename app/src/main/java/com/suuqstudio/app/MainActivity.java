@@ -121,7 +121,9 @@ public class MainActivity extends Activity {
             android.content.ContentValues v=new android.content.ContentValues();
             v.put(MediaStore.Images.Media.DISPLAY_NAME,filename);
             v.put(MediaStore.Images.Media.MIME_TYPE,"image/png");
-            v.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/Suuq Studio");
+            if(Build.VERSION.SDK_INT>=29){
+                v.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/Suuq Studio");
+            }
             Uri uri=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,v);
             if(uri==null)throw new IOException("Could not create image");
             try(OutputStream out=getContentResolver().openOutputStream(uri)){
@@ -146,13 +148,33 @@ public class MainActivity extends Activity {
             startActivity(Intent.createChooser(i,"Share your ad"));
         }catch(Exception e){status.setText("Share failed: "+e.getMessage());}
     }
+
+    private Bitmap decodeScaledBitmap(Uri uri) throws IOException {
+        BitmapFactory.Options bounds=new BitmapFactory.Options();
+        bounds.inJustDecodeBounds=true;
+        try(InputStream in=getContentResolver().openInputStream(uri)){
+            if(in==null)throw new IOException("Could not open selected photo");
+            BitmapFactory.decodeStream(in,null,bounds);
+        }
+        if(bounds.outWidth<=0||bounds.outHeight<=0)throw new IOException("Unsupported image");
+        int sample=1;
+        while(bounds.outWidth/sample>2400||bounds.outHeight/sample>2400)sample*=2;
+        BitmapFactory.Options options=new BitmapFactory.Options();
+        options.inSampleSize=sample;
+        options.inPreferredConfig=Bitmap.Config.ARGB_8888;
+        try(InputStream in=getContentResolver().openInputStream(uri)){
+            if(in==null)throw new IOException("Could not reopen selected photo");
+            Bitmap bitmap=BitmapFactory.decodeStream(in,null,options);
+            if(bitmap==null)throw new IOException("Could not decode selected photo");
+            return bitmap;
+        }
+    }
+
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==21&&result==RESULT_OK&&data!=null){
-            try(InputStream in=getContentResolver().openInputStream(data.getData())){
-                if(in==null)throw new IOException("No image stream");
-                Bitmap selected=BitmapFactory.decodeStream(in);
-                if(selected==null)throw new IOException("Unsupported image");
+        if(request==21&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            try{
+                Bitmap selected=decodeScaledBitmap(data.getData());
                 if(product!=null&&!product.isRecycled())product.recycle();
                 product=selected;
                 status.setText("Product photo selected. Create your ad to preview it.");
